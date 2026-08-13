@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>랜덤뽑기 (중복 허용)</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    background: #f4f5f7;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .card {
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+    width: 100%;
+    max-width: 480px;
+    padding: 28px;
+    position: relative;
+    margin: auto;
+    transition: max-width .15s;
+  }
+  .card.wide {
+    max-width: 1200px;
+  }
+  h1 {
+    font-size: 20px;
+    margin: 0 0 20px;
+    color: #222;
+  }
+  .mode-group {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .mode-option {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    padding: 10px 8px;
+    cursor: pointer;
+    font-size: 14px;
+    color: #444;
+    transition: all .15s;
+  }
+  .mode-option.active {
+    border-color: #ef7a7a;
+    background: #fff5f5;
+    color: #d9534f;
+    font-weight: 600;
+  }
+  .mode-option input { accent-color: #ef7a7a; }
+
+  textarea {
+    width: 100%;
+    min-height: 100px;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 14px;
+    resize: vertical;
+    outline: none;
+    font-family: inherit;
+  }
+  textarea:focus { border-color: #ef7a7a; }
+
+  .hint {
+    font-size: 12px;
+    color: #888;
+    margin: 8px 0 4px;
+  }
+  .count-badge {
+    display: inline-block;
+    background: #f0f0f0;
+    color: #666;
+    font-size: 12px;
+    padding: 2px 8px;
+    border-radius: 100px;
+    margin-left: 6px;
+  }
+
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 14px 0 18px;
+    padding: 12px 14px;
+    background: #fafafa;
+    border-radius: 10px;
+  }
+  .options label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #444;
+    cursor: pointer;
+  }
+  .options input[type="checkbox"] { accent-color: #ef7a7a; }
+  .num-range {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .num-range input[type="number"] {
+    width: 80px;
+    padding: 8px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 14px;
+  }
+
+  .btn {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity .15s, transform .1s;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary {
+    background: #ef7a7a;
+    color: #fff;
+  }
+  .btn-primary:disabled {
+    background: #f3b8b8;
+    cursor: not-allowed;
+  }
+  .btn-secondary {
+    background: #f0f0f0;
+    color: #555;
+    margin-top: 8px;
+  }
+
+  .error {
+    color: #d9534f;
+    font-size: 13px;
+    margin: 6px 0;
+    min-height: 18px;
+  }
+
+  /* 저장된 뽑기 목록 */
+  .preset-section {
+    margin-bottom: 18px;
+  }
+  .preset-header {
+    font-size: 13px;
+    color: #666;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .preset-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 160px;
+    overflow-y: auto;
+  }
+  .preset-empty {
+    font-size: 12px;
+    color: #aaa;
+    padding: 12px;
+    text-align: center;
+    background: #fafafa;
+    border-radius: 8px;
+  }
+  .preset-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    background: #fafafa;
+    border: 1px solid #eee;
+    border-radius: 8px;
+  }
+  .preset-item.editing {
+    border-color: #ef7a7a;
+    background: #fff5f5;
+  }
+  .preset-info {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .preset-name {
+    font-size: 13px;
+    color: #333;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 130px;
+  }
+  .preset-actions {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .preset-btn {
+    border: 1px solid #ddd;
+    background: #fff;
+    border-radius: 6px;
+    padding: 5px 9px;
+    font-size: 11px;
+    color: #555;
+    cursor: pointer;
+  }
+  .preset-btn.load:hover {
+    border-color: #ef7a7a;
+    color: #d9534f;
+  }
+  .preset-btn.del {
+    color: #d9534f;
+  }
+  .save-preset-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .preset-editing-hint {
+    font-size: 12px;
+    color: #888;
+  }
+  .preset-editing-hint a {
+    color: #d9534f;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  /* Draw screen */
+  .draw-screen { display: none; }
+  .draw-screen.active { display: block; }
+  .setup-screen.hidden { display: none; }
+
+  .draw-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .draw-toolbar-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #666;
+  }
+  .switch {
+    position: relative;
+    width: 34px;
+    height: 20px;
+    display: inline-block;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch-track {
+    position: absolute;
+    inset: 0;
+    background: #ddd;
+    border-radius: 20px;
+    transition: background .15s;
+    cursor: pointer;
+  }
+  .switch-track::before {
+    content: '';
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    left: 2px;
+    top: 2px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform .15s;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+  }
+  .switch input:checked + .switch-track {
+    background: #ef7a7a;
+  }
+  .switch input:checked + .switch-track::before {
+    transform: translateX(14px);
+  }
+
+  .remaining-info {
+    text-align: center;
+    font-size: 13px;
+    color: #999;
+    margin-bottom: 10px;
+  }
+
+  /* 카드 그리드 (참고: teachercan.com 랜덤뽑기) */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 16px;
+    max-height: 260px;
+    overflow-y: auto;
+    padding: 4px;
+  }
+  .card.wide .card-grid {
+    grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+    max-height: none;
+    overflow-y: visible;
+  }
+  .pick-card {
+    aspect-ratio: 1.15 / 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #fafafa;
+    border: 1px solid #ececec;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #555;
+    text-align: center;
+    word-break: keep-all;
+    padding: 4px;
+    transition: transform .12s, background .12s, border-color .12s, color .12s, box-shadow .12s;
+  }
+  .pick-card.used {
+    background: #f2f2f2;
+    color: #ccc;
+  }
+  .pick-card.scanning {
+    background: #ffe3e3;
+    border-color: #ef7a7a;
+    color: #d9534f;
+    transform: scale(1.06);
+  }
+  .pick-card.selected {
+    background: #ef7a7a;
+    border-color: #ef7a7a;
+    color: #fff;
+    transform: scale(1.08);
+    box-shadow: 0 4px 14px rgba(239,122,122,0.5);
+  }
+
+  .draw-count-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .draw-count-row select {
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 14px;
+    background: #fff;
+  }
+  .draw-count-row .btn { margin-top: 0; flex: 1; }
+
+  .history {
+    margin-top: 16px;
+  }
+  .history-title {
+    font-size: 13px;
+    color: #888;
+    margin-bottom: 8px;
+  }
+  .history-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-height: 100px;
+    overflow-y: auto;
+  }
+  .history-chip {
+    background: #f5f5f5;
+    color: #555;
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 100px;
+  }
+  .history-chip.latest {
+    background: #ffe3e3;
+    color: #d9534f;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .btn-row .btn { margin-top: 0; }
+
+  /* 결과 모달 (참고: teachercan.com 랜덤뽑기) */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(20,20,20,0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 50;
+  }
+  .modal-overlay.active {
+    display: flex;
+  }
+  .modal-box {
+    background: #fff;
+    border-radius: 16px;
+    width: 100%;
+    max-width: 380px;
+    padding: 24px;
+    text-align: center;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.25);
+    animation: modalPop .22s ease;
+  }
+  .modal-box.multi {
+    max-width: 520px;
+  }
+  @keyframes modalPop {
+    from { opacity: 0; transform: scale(0.9); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .modal-title {
+    font-size: 13px;
+    color: #999;
+    margin-bottom: 14px;
+  }
+  .modal-result-box {
+    background: linear-gradient(135deg, #fff0f0, #fff8f0);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 90px;
+  }
+  /* 단일 결과: 큰 텍스트 한 줄 */
+  .modal-result-box.single {
+    padding: 28px 12px;
+  }
+  .modal-result-box.single .modal-result-item {
+    font-size: 30px;
+    font-weight: 800;
+    color: #d9534f;
+    word-break: keep-all;
+  }
+  /* 여러 명 결과: 개별 카드 그리드 */
+  .modal-result-box.multi {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+    gap: 12px;
+    align-items: stretch;
+  }
+  .modal-result-box.multi .modal-result-item {
+    position: relative;
+    background: #fff;
+    border: 1.5px solid #ffd7d7;
+    border-radius: 12px;
+    padding: 18px 8px 14px;
+    font-size: 19px;
+    font-weight: 800;
+    color: #d9534f;
+    word-break: keep-all;
+    box-shadow: 0 2px 8px rgba(217,83,79,0.10);
+  }
+  .modal-result-item .order-badge {
+    position: absolute;
+    top: -8px;
+    left: -8px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #ef7a7a;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+  .modal-btn-row {
+    display: flex;
+    gap: 8px;
+  }
+  .modal-btn-row .btn { margin-top: 0; }
+</style>
+</head>
+<body>
+
+<div class="card">
+
+  <!-- 설정 화면 -->
+  <div class="setup-screen" id="setupScreen">
+    <h1>🎲 랜덤뽑기 만들기</h1>
+
+    <div class="preset-section">
+      <div class="preset-header">💾 저장된 뽑기 목록</div>
+      <div class="preset-list" id="presetList"></div>
+    </div>
+
+    <div class="mode-group">
+      <label class="mode-option active" id="modeNumberLabel">
+        <input type="radio" name="mode" value="number" checked> 번호
+      </label>
+      <label class="mode-option" id="modeNameLabel">
+        <input type="radio" name="mode" value="name"> 이름
+      </label>
+    </div>
+
+    <!-- 번호 모드 -->
+    <div id="numberInputs">
+      <div class="num-range">
+        <span>시작</span>
+        <input type="number" id="numStart" value="1">
+        <span>~ 끝</span>
+        <input type="number" id="numEnd" value="20">
+      </div>
+      <div class="hint">지정한 범위의 번호 중에서 무작위로 뽑습니다.</div>
+    </div>
+
+    <!-- 이름 모드 -->
+    <div id="nameInputs" style="display:none;">
+      <textarea id="nameTextarea" placeholder="예: 오전, 오전, 오전, 오후"></textarea>
+      <div class="hint">
+        이름을 쉼표(,) 혹은 Enter로 구분해 입력하세요.
+        <span class="count-badge" id="nameCount">0개</span>
+      </div>
+      <div class="hint" style="color:#2e9e5b;">✔ 이 앱은 중복 이름을 허용합니다. 같은 이름을 여러 번 넣으면 그만큼 뽑힐 확률이 높아져요.</div>
+    </div>
+
+    <div class="options">
+      <label>
+        <input type="checkbox" id="noRepeat">
+        뽑힌 항목은 다시 뽑지 않기 (한 번 나오면 목록에서 제거)
+      </label>
+    </div>
+
+    <div class="save-preset-row">
+      <button class="btn btn-secondary" id="savePresetBtn" style="margin-top:0;">현재 설정 저장</button>
+      <span class="preset-editing-hint" id="presetEditingHint" style="display:none;"></span>
+    </div>
+
+    <div class="error" id="setupError"></div>
+
+    <button class="btn btn-primary" id="createBtn">만들기</button>
+  </div>
+
+  <!-- 뽑기 화면 -->
+  <div class="draw-screen" id="drawScreen">
+    <div class="draw-toolbar">
+      <h1 id="drawTitle" style="margin:0;">🎲 랜덤뽑기</h1>
+      <label class="draw-toolbar-toggle">
+        카드 섞기 효과
+        <span class="switch">
+          <input type="checkbox" id="shuffleEffect" checked>
+          <span class="switch-track"></span>
+        </span>
+      </label>
+    </div>
+
+    <div class="remaining-info" id="remainingInfo"></div>
+
+    <div class="card-grid" id="cardGrid"></div>
+
+    <div class="draw-count-row" id="drawCountRow" style="display:none;">
+      <select id="drawCountSelect"></select>
+      <span style="font-size:13px;color:#888;">명</span>
+      <button class="btn btn-primary" id="pickBtn">뽑기</button>
+    </div>
+    <button class="btn btn-primary" id="pickBtnSingle">뽑기</button>
+
+    <div class="btn-row">
+      <button class="btn btn-secondary" id="resetPoolBtn">목록 초기화</button>
+      <button class="btn btn-secondary" id="editBtn">다시 만들기</button>
+    </div>
+
+    <div class="history" id="historyWrap" style="display:none;">
+      <div class="history-title">뽑기 기록 (최근이 왼쪽)</div>
+      <div class="history-list" id="historyList"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- 결과 모달 -->
+<div class="modal-overlay" id="resultModal">
+  <div class="modal-box" id="modalBox">
+    <div class="modal-title">🎉 뽑기 결과</div>
+    <div class="modal-result-box" id="modalResultBox"></div>
+    <div class="modal-btn-row">
+      <button class="btn btn-secondary" id="modalCloseBtn">닫기</button>
+      <button class="btn btn-primary" id="modalRedrawBtn">다시 뽑기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const cardWrap = document.querySelector('.card');
+  const setupScreen = document.getElementById('setupScreen');
+  const drawScreen = document.getElementById('drawScreen');
+  const numberInputs = document.getElementById('numberInputs');
+  const nameInputs = document.getElementById('nameInputs');
+  const nameTextarea = document.getElementById('nameTextarea');
+  const nameCount = document.getElementById('nameCount');
+  const numStart = document.getElementById('numStart');
+  const numEnd = document.getElementById('numEnd');
+  const noRepeat = document.getElementById('noRepeat');
+  const setupError = document.getElementById('setupError');
+  const createBtn = document.getElementById('createBtn');
+  const presetList = document.getElementById('presetList');
+  const savePresetBtn = document.getElementById('savePresetBtn');
+  const presetEditingHint = document.getElementById('presetEditingHint');
+  const remainingInfo = document.getElementById('remainingInfo');
+  const cardGrid = document.getElementById('cardGrid');
+  const drawCountRow = document.getElementById('drawCountRow');
+  const drawCountSelect = document.getElementById('drawCountSelect');
+  const pickBtn = document.getElementById('pickBtn');
+  const pickBtnSingle = document.getElementById('pickBtnSingle');
+  const resetPoolBtn = document.getElementById('resetPoolBtn');
+  const editBtn = document.getElementById('editBtn');
+  const historyWrap = document.getElementById('historyWrap');
+  const historyList = document.getElementById('historyList');
+  const shuffleEffect = document.getElementById('shuffleEffect');
+  const resultModal = document.getElementById('resultModal');
+  const modalBox = document.getElementById('modalBox');
+  const modalResultBox = document.getElementById('modalResultBox');
+  const modalCloseBtn = document.getElementById('modalCloseBtn');
+  const modalRedrawBtn = document.getElementById('modalRedrawBtn');
+
+  let mode = 'number';
+  let originalPool = [];    // 전체 목록 (초기화용) - {label, used}
+  let items = [];           // 현재 카드 목록 {label, used}
+  let history = [];
+  let removeOnPick = false;
+  let scanTimer = null;
+  let isDrawing = false;
+  let lastDrawCount = 1;
+
+  // 모드 전환
+  document.querySelectorAll('input[name="mode"]').forEach(radio => {
+    radio.addEventListener('change', (e) => {
+      mode = e.target.value;
+      document.getElementById('modeNumberLabel').classList.toggle('active', mode === 'number');
+      document.getElementById('modeNameLabel').classList.toggle('active', mode === 'name');
+      numberInputs.style.display = mode === 'number' ? 'block' : 'none';
+      nameInputs.style.display = mode === 'name' ? 'block' : 'none';
+      setupError.textContent = '';
+    });
+  });
+
+  nameTextarea.addEventListener('input', () => {
+    const list = parseNames(nameTextarea.value);
+    nameCount.textContent = list.length + '개';
+  });
+
+  function parseNames(raw) {
+    return raw
+      .split(/[\n,]+/)
+      .map(s => s.trim())
+      .filter(s => s.length > 0);
+  }
+
+  // ---- 저장된 뽑기 (localStorage) ----
+  const PRESET_KEY = 'randomPickPresets_v1';
+  let presets = [];
+  let editingPresetId = null;
+
+  function loadPresetsFromStorage() {
+    try {
+      const raw = localStorage.getItem(PRESET_KEY);
+      const list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function savePresetsToStorage() {
+    try {
+      localStorage.setItem(PRESET_KEY, JSON.stringify(presets));
+    } catch (e) {
+      alert('저장 공간이 부족하거나 브라우저 설정으로 저장할 수 없습니다.');
+    }
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function presetItemCount(p) {
+    if (p.mode === 'number') {
+      const s = parseInt(p.numStart, 10);
+      const e = parseInt(p.numEnd, 10);
+      return isNaN(s) || isNaN(e) || e < s ? 0 : (e - s + 1);
+    }
+    return parseNames(p.namesRaw || '').length;
+  }
+
+  function renderPresetList() {
+    presetList.innerHTML = '';
+    if (presets.length === 0) {
+      presetList.innerHTML = '<div class="preset-empty">저장된 뽑기가 없습니다. 항목을 입력하고 "현재 설정 저장"을 눌러보세요.</div>';
+      return;
+    }
+    presets.forEach(p => {
+      const row = document.createElement('div');
+      row.className = 'preset-item' + (p.id === editingPresetId ? ' editing' : '');
+      row.innerHTML =
+        '<div class="preset-info">' +
+          '<span class="preset-name">' + escapeHtml(p.name) + '</span>' +
+          '<span class="count-badge">' + presetItemCount(p) + '개</span>' +
+        '</div>' +
+        '<div class="preset-actions">' +
+          '<button class="preset-btn load" data-id="' + p.id + '">불러오기</button>' +
+          '<button class="preset-btn del" data-id="' + p.id + '">삭제</button>' +
+        '</div>';
+      presetList.appendChild(row);
+    });
+  }
+
+  function applyPreset(p) {
+    editingPresetId = p.id;
+    mode = p.mode === 'name' ? 'name' : 'number';
+    const radio = document.querySelector('input[name="mode"][value="' + mode + '"]');
+    if (radio) radio.checked = true;
+    document.getElementById('modeNumberLabel').classList.toggle('active', mode === 'number');
+    document.getElementById('modeNameLabel').classList.toggle('active', mode === 'name');
+    numberInputs.style.display = mode === 'number' ? 'block' : 'none';
+    nameInputs.style.display = mode === 'name' ? 'block' : 'none';
+
+    numStart.value = p.numStart;
+    numEnd.value = p.numEnd;
+    nameTextarea.value = p.namesRaw || '';
+    nameCount.textContent = parseNames(nameTextarea.value).length + '개';
+    noRepeat.checked = !!p.noRepeat;
+
+    presetEditingHint.style.display = 'block';
+    presetEditingHint.innerHTML = '"' + escapeHtml(p.name) + '" 불러왔습니다. 수정 후 저장하면 갱신됩니다. · <a id="newPresetLink">새 항목으로 저장하기</a>';
+    document.getElementById('newPresetLink').addEventListener('click', (e) => {
+      e.preventDefault();
+      editingPresetId = null;
+      presetEditingHint.style.display = 'none';
+      renderPresetList();
+    });
+
+    renderPresetList();
+    setupError.style.color = '';
+    setupError.textContent = '';
+  }
+
+  presetList.addEventListener('click', (e) => {
+    const loadBtn = e.target.closest('.preset-btn.load');
+    const delBtn = e.target.closest('.preset-btn.del');
+    if (loadBtn) {
+      const p = presets.find(x => x.id === loadBtn.dataset.id);
+      if (p) applyPreset(p);
+    } else if (delBtn) {
+      if (!confirm('이 뽑기 설정을 삭제할까요?')) return;
+      presets = presets.filter(x => x.id !== delBtn.dataset.id);
+      savePresetsToStorage();
+      if (editingPresetId === delBtn.dataset.id) {
+        editingPresetId = null;
+        presetEditingHint.style.display = 'none';
+      }
+      renderPresetList();
+    }
+  });
+
+  savePresetBtn.addEventListener('click', () => {
+    const currentPreset = editingPresetId ? presets.find(x => x.id === editingPresetId) : null;
+
+    if (mode === 'name' && parseNames(nameTextarea.value).length === 0) {
+      alert('저장할 이름을 1개 이상 입력해주세요.');
+      return;
+    }
+
+    const inputName = prompt('저장할 이름을 입력하세요', currentPreset ? currentPreset.name : '');
+    if (inputName === null) return;
+    const trimmed = inputName.trim();
+    if (!trimmed) {
+      alert('이름을 입력해주세요.');
+      return;
+    }
+
+    const data = {
+      id: currentPreset ? currentPreset.id : (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+      name: trimmed,
+      mode: mode,
+      numStart: numStart.value,
+      numEnd: numEnd.value,
+      namesRaw: nameTextarea.value,
+      noRepeat: noRepeat.checked
+    };
+
+    if (currentPreset) {
+      const idx = presets.findIndex(x => x.id === currentPreset.id);
+      presets[idx] = data;
+    } else {
+      presets.push(data);
+    }
+    editingPresetId = data.id;
+    savePresetsToStorage();
+    renderPresetList();
+    setupError.style.color = '#2e9e5b';
+    setupError.textContent = '"' + trimmed + '" 저장했습니다.';
+  });
+
+  presets = loadPresetsFromStorage();
+  renderPresetList();
+
+  createBtn.addEventListener('click', () => {
+    setupError.textContent = '';
+    setupError.style.color = '';
+    let pool = [];
+
+    if (mode === 'number') {
+      const start = parseInt(numStart.value, 10);
+      const end = parseInt(numEnd.value, 10);
+      if (isNaN(start) || isNaN(end)) {
+        setupError.textContent = '시작 번호와 끝 번호를 입력해주세요.';
+        return;
+      }
+      if (start > end) {
+        setupError.textContent = '시작 번호는 끝 번호보다 작거나 같아야 합니다.';
+        return;
+      }
+      if (end - start > 200) {
+        setupError.textContent = '카드 화면에는 최대 201개까지 표시할 수 있어요.';
+        return;
+      }
+      for (let i = start; i <= end; i++) pool.push(String(i));
+    } else {
+      pool = parseNames(nameTextarea.value);
+      if (pool.length === 0) {
+        setupError.textContent = '이름을 1개 이상 입력해주세요.';
+        return;
+      }
+      if (pool.length > 200) {
+        setupError.textContent = '카드 화면에는 최대 200개까지 표시할 수 있어요.';
+        return;
+      }
+    }
+
+    removeOnPick = noRepeat.checked;
+    originalPool = pool.slice();
+    items = pool.map(label => ({ label, used: false }));
+    history = [];
+
+    setupScreen.classList.add('hidden');
+    drawScreen.classList.add('active');
+    cardWrap.classList.add('wide');
+
+    setupDrawCountSelect();
+    renderGrid();
+    updateRemainingInfo();
+    renderHistory();
+  });
+
+  function setupDrawCountSelect() {
+    const max = items.length;
+    drawCountRow.style.display = removeOnPick && max > 1 ? 'flex' : 'none';
+    pickBtnSingle.style.display = removeOnPick && max > 1 ? 'none' : 'block';
+    drawCountSelect.innerHTML = '';
+    const upper = Math.min(max, 50);
+    for (let i = 1; i <= upper; i++) {
+      const opt = document.createElement('option');
+      opt.value = i;
+      opt.textContent = i;
+      drawCountSelect.appendChild(opt);
+    }
+    lastDrawCount = 1;
+  }
+
+  function updateRemainingInfo() {
+    const remaining = items.filter(it => !it.used).length;
+    if (removeOnPick) {
+      remainingInfo.textContent = `남은 항목: ${remaining}개 / 전체 ${originalPool.length}개`;
+    } else {
+      remainingInfo.textContent = `전체 항목: ${originalPool.length}개 (중복 뽑기 가능)`;
+    }
+  }
+
+  function renderGrid() {
+    cardGrid.innerHTML = '';
+    items.forEach((item, idx) => {
+      const el = document.createElement('div');
+      el.className = 'pick-card' + (item.used ? ' used' : '');
+      el.dataset.idx = idx;
+      el.textContent = item.used ? '✓' : item.label;
+      cardGrid.appendChild(el);
+    });
+  }
+
+  function renderHistory() {
+    if (history.length === 0) {
+      historyWrap.style.display = 'none';
+      return;
+    }
+    historyWrap.style.display = 'block';
+    historyList.innerHTML = '';
+    history.slice().reverse().forEach((item, i) => {
+      const chip = document.createElement('span');
+      chip.className = 'history-chip' + (i === 0 ? ' latest' : '');
+      chip.textContent = item;
+      historyList.appendChild(chip);
+    });
+  }
+
+  function candidateIndices() {
+    const arr = [];
+    items.forEach((it, idx) => { if (!it.used) arr.push(idx); });
+    return arr;
+  }
+
+  function startDraw(count) {
+    if (isDrawing) return;
+    const candidates = candidateIndices();
+    if (candidates.length === 0) {
+      alert('뽑을 항목이 없습니다. 목록을 초기화해주세요.');
+      return;
+    }
+    const n = Math.min(count, candidates.length);
+    isDrawing = true;
+    pickBtn.disabled = true;
+    pickBtnSingle.disabled = true;
+
+    if (!shuffleEffect.checked) {
+      finalizeDraw(candidates, n);
+      return;
+    }
+
+    let ticks = 0;
+    const maxTicks = 16;
+    clearInterval(scanTimer);
+    scanTimer = setInterval(() => {
+      cardGrid.querySelectorAll('.pick-card.scanning').forEach(el => el.classList.remove('scanning'));
+      const shuffled = candidates.slice().sort(() => Math.random() - 0.5).slice(0, n);
+      shuffled.forEach(idx => {
+        const el = cardGrid.children[idx];
+        if (el) el.classList.add('scanning');
+      });
+      ticks++;
+      if (ticks >= maxTicks) {
+        clearInterval(scanTimer);
+        cardGrid.querySelectorAll('.pick-card.scanning').forEach(el => el.classList.remove('scanning'));
+        finalizeDraw(candidates, n);
+      }
+    }, 70);
+  }
+
+  function finalizeDraw(candidates, n) {
+    const pool = candidates.slice();
+    const chosen = [];
+    for (let i = 0; i < n; i++) {
+      const r = Math.floor(Math.random() * pool.length);
+      chosen.push(pool.splice(r, 1)[0]);
+    }
+
+    chosen.forEach(idx => {
+      const el = cardGrid.children[idx];
+      if (el) el.classList.add('selected');
+    });
+
+    setTimeout(() => {
+      const labels = chosen.map(idx => items[idx].label);
+
+      if (removeOnPick) {
+        chosen.forEach(idx => { items[idx].used = true; });
+      }
+      history.push(...labels);
+
+      showResultModal(labels);
+      renderGrid();
+      updateRemainingInfo();
+      renderHistory();
+      isDrawing = false;
+      pickBtn.disabled = false;
+      pickBtnSingle.disabled = false;
+    }, 350);
+  }
+
+  function showResultModal(labels) {
+    modalResultBox.innerHTML = '';
+    const isMulti = labels.length > 1;
+    modalResultBox.className = 'modal-result-box ' + (isMulti ? 'multi' : 'single');
+    modalBox.classList.toggle('multi', isMulti);
+
+    labels.forEach((label, i) => {
+      const item = document.createElement('div');
+      item.className = 'modal-result-item';
+      if (isMulti) {
+        const badge = document.createElement('span');
+        badge.className = 'order-badge';
+        badge.textContent = i + 1;
+        item.appendChild(badge);
+      }
+      const text = document.createElement('span');
+      text.textContent = label;
+      item.appendChild(text);
+      modalResultBox.appendChild(item);
+    });
+    resultModal.classList.add('active');
+  }
+
+  pickBtn.addEventListener('click', () => {
+    lastDrawCount = parseInt(drawCountSelect.value, 10) || 1;
+    startDraw(lastDrawCount);
+  });
+  pickBtnSingle.addEventListener('click', () => {
+    lastDrawCount = 1;
+    startDraw(1);
+  });
+
+  modalCloseBtn.addEventListener('click', () => {
+    resultModal.classList.remove('active');
+  });
+  modalRedrawBtn.addEventListener('click', () => {
+    resultModal.classList.remove('active');
+    startDraw(lastDrawCount);
+  });
+  resultModal.addEventListener('click', (e) => {
+    if (e.target === resultModal) resultModal.classList.remove('active');
+  });
+
+  resetPoolBtn.addEventListener('click', () => {
+    items = originalPool.map(label => ({ label, used: false }));
+    history = [];
+    setupDrawCountSelect();
+    renderGrid();
+    renderHistory();
+    updateRemainingInfo();
+  });
+
+  editBtn.addEventListener('click', () => {
+    drawScreen.classList.remove('active');
+    setupScreen.classList.remove('hidden');
+    cardWrap.classList.remove('wide');
+    resultModal.classList.remove('active');
+    clearInterval(scanTimer);
+    isDrawing = false;
+  });
+})();
+</script>
+
+</body>
+</html>
